@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 6 — Cloud: 6a built (Actions + data branch); 6b Streamlit Cloud and 6c Routine next
+## Current milestone: 6 — Cloud: 6a done, 6b built (awaiting deploy on share.streamlit.io), 6c Routine next
 
 ## Milestone 1 notes (done)
 
@@ -124,6 +124,15 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Workflows: `pipeline.yml` (Run workflow, minutes default 15, concurrency `pipeline`, `uv sync --no-dev`), `review.yml`, `tests.yml` (pytest on every push, no keys). Inputs reach scripts only as env vars.
 - Secrets needed in GitHub Actions: `ANTHROPIC_API_KEY`, `TYPESAFE_API_KEY` (class-standard names).
 - Caveat: GitHub cancels an older *pending* run in a concurrency group when a newer one queues, so starting a pipeline while a review apply is queued can cancel the apply (the pipeline applies it anyway).
+- First cloud run (2026-12-01, 5 minutes, run 46772389899): 5 imports published, data branch 1 commit deep; live Jev 37 calls, Haiku 35, Sonnet 11 (31% escalated, 80% of spend); $0.076 total; 2 injections quarantined; each minute took 15–41 s.
+
+## Milestone 6b notes (Streamlit Cloud app, built)
+
+- `dashboard/cloud.py`: cloud mode is on when `GH_DATA_TOKEN` is in Streamlit secrets (or env). It downloads `analytics.sqlite`, `raw.json`, `generator_log.csv` from the `data` branch through the contents API (raw media type), cached 30 s, written atomically to a temp folder, opened read-only. Locally (no token) the app reads `data/` as before.
+- Live run in cloud mode replays the latest run's logged steps (one per 2-second refresh), labeled "Replay"; ages use UTC because the runner logs UTC.
+- Release / Reject in cloud mode start `review.yml` via the API with `GH_REVIEW_TOKEN`; they stay disabled until `REVIEWER_PASSCODE` is set; the app shows "sent, waiting for review.yml" and never writes the database.
+- `requirements.txt` = `uv export --format requirements-txt --no-dev --no-hashes --no-emit-project -o requirements.txt` (a test fails if it drifts from pyproject pins). `.streamlit/secrets.toml.example` lists the 3 secret names.
+- Deploy: share.streamlit.io → repo `Rollins-College-DTAC/sardinia-fare-watch`, branch `main`, main file `app.py`, Python 3.12; secrets `GH_DATA_TOKEN` (fine-grained, this repo, Contents read-only), `GH_REVIEW_TOKEN` (fine-grained, this repo, Actions read and write), `REVIEWER_PASSCODE`.
 
 ## Deployment
 

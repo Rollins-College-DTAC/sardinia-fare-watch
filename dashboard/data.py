@@ -8,8 +8,14 @@ from pathlib import Path
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 
 
+def resolve_dir() -> Path:
+    """The data branch (downloaded) in cloud mode, otherwise the local data folder."""
+    from dashboard import cloud
+    return cloud.data_dir() if cloud.enabled() else Path(os.environ.get("DATA_DIR", DATA_DIR))
+
+
 def connect(data_dir: Path | None = None) -> sqlite3.Connection | None:
-    path = (data_dir or Path(os.environ.get("DATA_DIR", DATA_DIR))) / "analytics.sqlite"
+    path = (data_dir or resolve_dir()) / "analytics.sqlite"
     if not path.exists():
         return None
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
@@ -76,7 +82,7 @@ def held(conn) -> list[dict]:
 
 def enriched(run_id: str, data_dir: Path | None = None) -> list[dict]:
     """This run's enriched records from TinyDB, read as plain JSON (no write handle)."""
-    path = (data_dir or Path(os.environ.get("DATA_DIR", DATA_DIR))) / "raw.json"
+    path = (data_dir or resolve_dir()) / "raw.json"
     if not path.exists():
         return []
     table = json.loads(path.read_text() or "{}").get("enriched", {})

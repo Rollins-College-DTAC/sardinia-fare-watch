@@ -100,19 +100,24 @@ def big(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("big")
     out = seed(tmp, mp, n=30)
     mp.delenv("REVIEWER_PASSCODE", raising=False)
-    mp.chdir(tmp)
     yield out
     mp.undo()
 
 
+@pytest.fixture
+def in_big(big, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # per test, so the app's load_dotenv() never reads the real .env
+    return big
+
+
 @pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders_on_real_data(big, page):
+def test_every_page_renders_on_real_data(in_big, page):
     at = AppTest.from_file(APP, default_timeout=30).run()
     at.switch_page(f"dashboard/pages/{page}.py").run()
     assert not at.exception, at.exception
 
 
-def test_analytics_shows_each_method_with_its_formula(big):
+def test_analytics_shows_each_method_with_its_formula(in_big):
     at = AppTest.from_file(APP, default_timeout=30).run()
     at.switch_page("dashboard/pages/analytics_page.py").run()
     latex = " ".join(l.value for l in at.latex)
@@ -122,7 +127,7 @@ def test_analytics_shows_each_method_with_its_formula(big):
     assert any(m.label == "Recall" for m in at.metric)
 
 
-def test_chart_pngs_export(big, tmp_path):
+def test_chart_pngs_export(in_big, tmp_path):
     from scripts import export_charts
     conn = connect_ro()
     names = set(export_charts.build(conn))
@@ -131,3 +136,52 @@ def test_chart_pngs_export(big, tmp_path):
     chart.save(tmp_path / "f.png")
     assert (tmp_path / "f.png").stat().st_size > 1000
     conn.close()
+
+
+# Cloud mode (Streamlit Community Cloud): data from the data branch, decisions through review.yml
+
+@pytest.fixture
+def cloud_mode(seeded, tmp_path, monkeypatch):
+    """The seeded data served as if from the data branch; no network."""
+    from dashboard import cloud
+    data_dir, run_id, file_name = seeded
+    monkeypatch.setenv("GH_DATA_TOKEN", "test")
+    monkeypatch.setattr(cloud.tempfile, "gettempdir", lambda: str(tmp_path / "download"))
+    (tmp_path / "download").mkdir()
+    monkeypatch.setattr(cloud, "_download", lambda name: (data_dir / name).read_bytes())
+    sent = []
+    monkeypatch.setattr(cloud, "dispatch_review", lambda *a: sent.append(a) or (True, "Decision sent"))
+    return data_dir, run_id, file_name, sent
+
+
+def test_cloud_app_reads_the_data_branch_and_says_it_is_a_replay(cloud_mode):
+    data_dir, run_id, file_name, _ = cloud_mode
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert any("Replay." in c.value for c in at.caption)
+    assert "1 import held" in at.error[0].value
+
+
+def test_cloud_decisions_need_a_passcode_and_go_to_review_yml(cloud_mode, monkeypatch):
+    data_dir, run_id, file_name, sent = cloud_mode
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert at.button(key=f"rel-{run_id}").disabled  # no passcode set: locked in the cloud
+
+    monkeypatch.setenv("REVIEWER_PASSCODE", "right-one")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input(key=f"name-{run_id}").input("Chris")
+    at.text_input(key=f"code-{run_id}").input("right-one")
+    at.button(key=f"rel-{run_id}").click().run()
+    assert sent == [(file_name, "release", "Chris")]
+    assert import_status(data_dir, file_name) == "held"  # the app never writes; review.yml applies it
+    assert any("Decision sent" in m.value for m in at.success)
+    at.run()  # next refresh: the held import shows the decision as pending, without buttons
+    assert any("waiting for review.yml" in i.value for i in at.info)
+
+
+def test_requirements_txt_matches_the_pinned_dependencies():
+    import tomllib
+    root = Path(APP).parent
+    pins = tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"]
+    lines = set((root / "requirements.txt").read_text().split())
+    assert all(p in lines for p in pins), "re-export: uv export --format requirements-txt --no-dev --no-hashes --no-emit-project -o requirements.txt"

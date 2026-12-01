@@ -13,8 +13,11 @@ IMPORTS_SQL = "SELECT rowid AS seq, file_name, lowest_fare_usd, status FROM impo
 
 
 def generator_truth() -> dict[str, str] | None:
-    path = Path(os.environ.get("GENERATOR_LOG", "generator_log.csv"))
-    if not path.exists():
+    """generator_log.csv: next to the data in cloud mode, else GENERATOR_LOG or the repo root."""
+    candidates = [Path(os.environ["GENERATOR_LOG"])] if os.environ.get("GENERATOR_LOG") else []
+    candidates += [data.resolve_dir() / "generator_log.csv", Path("generator_log.csv")]
+    path = next((p for p in candidates if p.exists()), None)
+    if path is None:
         return None
     with path.open(newline="") as f:
         return {r["file_name"]: r["anomaly_kind"] for r in csv.DictReader(f) if r["kind"] == "import"}
