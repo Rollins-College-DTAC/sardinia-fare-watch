@@ -74,4 +74,11 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Pass bars (set before results): category ≥ 90%, injection recall 100%, 0 invented values, core field accuracy (airline, stops, dates, price, currency) ≥ 95%.
 - **Labels:** at the student's request, Claude Code (Opus 5.5) drafted all 150 judgment labels from the notes and `how_to_label.md` (2026-12-01). The student reviews them before the scored run. Disclose this in the README's AI assistance section. Caveat: the labels follow the same written definitions the rules expert encodes, so rules scores may look high.
 - Rules-only run: category 94% (misses G01, G33, G38: "basic economy … carry-on only" labeled fare_restriction, rules say baggage), injection recall 100%, core fields 100%, 0 invented → `docs/eval/results_rules_v1.md`.
-- Still to do for "done": student labels → scored run with keys → commit results; then hand-grade 10 summaries (`summary_ok`).
+- Live run v1 (`results_v1.md`, first live Jev + Claude calls): Jev and Haiku category 100%, injection recall 100%, Jev Brier 0.002; 0 invented values everywhere. Haiku extraction core 94% (FAIL): it left bare-number currency, `01/04/2027` and "Lufthansa Group" null rather than guess.
+- Live run v2 (`prompts/extract_v2.md` states those 3 export conventions; config now uses v2; `results_v2.md`): Haiku and Haiku → Sonnet core 100%, 0 invented, all PASS. Escalations rose 11 → 16 because v2's confidence rule still treats a convention as "not directly stated" (idea for v3). Haiku classify 98% (G34 overnight → layover; classify prompt unchanged, so run-to-run variation).
+- Eval spend so far: about $0.23 (most is Sonnet escalation).
+- Still to do for "done": hand-grade 10 summaries (`summary_ok`); save a real Jev reply as a recorded test fixture.
+
+## Deployment
+
+- Streamlit app URL (planned): https://sardinia-fare-watch.streamlit.app — main file `app.py` (built in Milestone 5), repo `Rollins-College-DTAC/sardinia-fare-watch`, branch `main`.

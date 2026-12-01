@@ -9,7 +9,7 @@ escalate = "claude-sonnet-5-5"        # re-extract when Haiku is unsure or inval
 [prompts]
 jev_questions = "prompts/jev_questions_v1.json"
 classify = "prompts/classify_v1.md"
-extract = "prompts/extract_v1.md"
+extract = "prompts/extract_v2.md"
 
 [thresholds]
 category_confidence = 0.6  # below this, the record goes to the review queue
