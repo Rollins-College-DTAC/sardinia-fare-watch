@@ -54,6 +54,28 @@ CREATE TABLE IF NOT EXISTS review_queue (
   status TEXT,                 -- open, accepted, corrected, rejected
   decided_by TEXT, created_at TEXT, decided_at TEXT
 );
+-- Clean (silver) layer: typed rows written by the Load step.
+CREATE TABLE IF NOT EXISTS quotes (
+  run_id TEXT, file_name TEXT, quote_id TEXT, airline TEXT, stops INTEGER,
+  depart_date TEXT, return_date TEXT, search_date TEXT, days_to_departure INTEGER,
+  price_amount REAL, price_currency TEXT, price_usd REAL,  -- price_usd computed in code
+  layover_minutes INTEGER, layover_airport TEXT, checked_bags INTEGER,
+  category TEXT, urgency INTEGER, classify_expert TEXT, extract_expert TEXT,
+  review_status TEXT,          -- ok or review
+  loaded_at TEXT,
+  PRIMARY KEY (run_id, quote_id)
+);
+CREATE TABLE IF NOT EXISTS imports (
+  run_id TEXT PRIMARY KEY, file_name TEXT, search_date TEXT, days_to_departure INTEGER,
+  n_quotes INTEGER, lowest_fare_usd REAL,
+  status TEXT,                 -- pending, published, held, released, rejected
+  decided_by TEXT, loaded_at TEXT, decided_at TEXT
+);
+-- Analytics (gold) layer: only imports that were published or released by a person.
+CREATE VIEW IF NOT EXISTS gold_imports AS
+  SELECT rowid AS seq, * FROM imports WHERE status IN ('published', 'released');
+CREATE VIEW IF NOT EXISTS gold_quotes AS
+  SELECT q.* FROM quotes q JOIN gold_imports i ON q.run_id = i.run_id;
 """
 
 

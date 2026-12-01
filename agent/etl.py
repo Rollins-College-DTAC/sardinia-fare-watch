@@ -19,9 +19,12 @@ from pathlib import Path
 
 from tinydb import TinyDB
 
+from agent.analyze import analyze
 from agent.config import load_config
 from agent.db import DATA_DIR, Run, now
+from agent.decide import act, decide
 from agent.enrich import enrich_file
+from agent.load import load_file
 
 INBOX = Path(os.environ.get("INBOX_DIR", "inbox"))
 PROCESSED = Path(os.environ.get("PROCESSED_DIR", "processed"))
@@ -101,6 +104,8 @@ def process_file(path: Path, conn: sqlite3.Connection, raw: TinyDB, cfg: dict,
     run.finish(row, "ok", f"{len(records)} raw records to TinyDB; moved to {dest.parent.name}/",
                rows_in=len(records), rows_out=len(records), rows_rejected=0)
     enrich_file(run, records, raw, cfg)
+    act(run, cfg, decide(run, cfg, load_file(run, raw, cfg)))
+    analyze(run, cfg)
     return "landed"
 
 

@@ -82,6 +82,7 @@ def test_every_step_finishes_in_run_log(env):
     make_file(dirs, index=1, minute=6)
     scan(conn, dirs)
     rows = conn.execute("SELECT step, status, finished_at FROM run_log").fetchall()
-    steps = ["detect", "land", "redact", "classify", "extract", "validate"]
+    steps = ["detect", "land", "redact", "classify", "extract", "validate",
+             "load", "decide", "act", "analyze"]
     assert [r[0] for r in rows] == steps * 2
     assert all(status != "running" and finished for _, status, finished in rows)

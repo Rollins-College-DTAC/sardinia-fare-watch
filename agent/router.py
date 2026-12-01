@@ -16,7 +16,7 @@ class Route:
 
 
 def route(task: str, cfg: dict, budget_left: bool) -> Route:
-    """task: classify, extract or escalate."""
+    """task: classify, extract, escalate or explain."""
     models = cfg["models"]
     if cfg["switches"]["kill_switch"]:
         return Route("rules", "kill switch is on")
@@ -34,4 +34,6 @@ def route(task: str, cfg: dict, budget_left: bool) -> Route:
         return Route(models["extract"], "extraction needs a model that can write values; Jev only chooses")
     if task == "escalate":
         return Route(models["escalate"], "first extraction was low confidence or invalid")
+    if task == "explain":
+        return Route(models["explain"], "a held import needs a plain-English explanation for the reviewer")
     raise ValueError(f"unknown task {task!r}")

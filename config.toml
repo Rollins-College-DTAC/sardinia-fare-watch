@@ -5,11 +5,13 @@ classify = "jev-latest"               # TypeSafe Jev
 classify_fallback = "claude-haiku-5-5" # used when there is no TYPESAFE_API_KEY
 extract = "claude-haiku-5-5"
 escalate = "claude-sonnet-5-5"        # re-extract when Haiku is unsure or invalid
+explain = "claude-sonnet-5-5"         # one-sentence explanation of a held import
 
 [prompts]
 jev_questions = "prompts/jev_questions_v1.json"
 classify = "prompts/classify_v1.md"
 extract = "prompts/extract_v2.md"
+explain = "prompts/explain_v1.md"
 
 [thresholds]
 category_confidence = 0.6  # below this, the record goes to the review queue
@@ -18,6 +20,16 @@ injection = 0.5            # Jev noul probability at or above this = injection
 [budget]
 max_tokens_per_run = 60000     # one file
 max_tokens_per_day = 1500000
+
+[trigger]  # anomaly rule: hold an import when its lowest fare is unusual
+window = 60          # compare with the last 60 published imports
+z_threshold = 3.0    # hold when |z| > 3
+min_history = 10     # publish untested until there are 10 published imports
+
+[forecast]
+season = 7           # imports per cycle (the generator's weekly wave)
+min_imports = 24     # need about 3 cycles before fitting
+holdout = 0.2        # last 20% held out for the backtest
 
 [switches]
 kill_switch = false  # true = no model calls; rules only. Env KILL_SWITCH=1 also turns it on.

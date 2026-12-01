@@ -17,6 +17,10 @@ class Classification(BaseModel):
     injection: bool
 
 
+class Explanation(BaseModel):
+    explanation: str = Field(description="one or two plain sentences for the person reviewing the hold")
+
+
 class FareQuote(BaseModel):
     """Values pulled out of one messy quote. null when the record doesn't state it."""
     quote_id: str | None

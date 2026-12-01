@@ -23,8 +23,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 | 1 | Repo, environment, data generator (one import per minute) | A new file lands every minute and its name is logged | done |
 | 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | done |
 | 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | done |
-| 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | **current** |
-| 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | pending |
+| 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | done |
+| 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | **current** |
 | 6 | Cloud: GitHub Actions pipeline, data branch, Streamlit Community Cloud, Claude Routine | The public app updates every minute during a demo run | pending |
 | 7 | Governance docs, prompt-injection test, 30-second overview, README, BINGO card | `scripts/check_bingo.py` passes on the README | pending |
 
@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 4 — Clean into SQLite, statistics, forecast, trigger (Milestone 3 done)
+## Current milestone: 5 — Streamlit dashboard (Milestone 4 done)
 
 ## Milestone 1 notes (done)
 
@@ -80,6 +80,19 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Summaries: 10 Haiku v2 summaries graded in `eval/summary_grades.csv` (one or two per note type, including PII and empty notes). Graded by Claude Code at the student's request — disclose in AI assistance. 10/10 ok: faithful, one sentence, no personal data; 2 borderline (G02 adds the cabin, G28 adds a needless clause).
 - Jev verified live: `tests/recorded/jev_reply_live.json` (model jev-1.14.0, record G08) is a real reply and `test_parses_a_real_recorded_jev_reply` checks the parser against it. Real shape adds `usage` tokens (not yet logged; Jev rows show 0 tokens) and returns urgency `score` as an expected value on 0-3 (0.53 here) with per-level `probabilities`; we round the score. Jev's low exact-urgency match (32-34%, ±1 100%) may improve by taking the most likely level instead (idea, not done).
 - Milestone 3 done: 50 labeled records scored, model usage logged, summaries graded.
+
+## Milestone 4 notes (load, decide, act, analyze — done)
+
+- Dependencies added (approved): statsmodels 0.15.0, plus numpy, pandas, scipy pinned because the code imports them.
+- Steps after validate: **load** (`agent/load.py`) → **decide** + **act** (`agent/decide.py`) → **analyze** (`agent/analyze.py`). run_log now has 10 steps per file.
+- Silver: `quotes` (typed, `price_usd` = EUR ÷ 0.92 in code, `days_to_departure` from search date; in-file duplicate rows loaded once; quarantined never loaded; `review_status` ok/review kept but review rows still count) and `imports` (lowest fare, status pending/published/held/released/rejected). Gold views: `gold_imports` (published + released, with `seq`), `gold_quotes`.
+- Trigger (`config.toml [trigger]`): z of the import's lowest fare vs the last 60 published imports; |z| > 3 → hold. Fewer than 10 published imports → publish untested (logged). Held imports never enter the baseline.
+- Act on hold: imports.status held, `anomaly` incident, review_queue row (quote_id NULL), console ALERT, Sonnet explanation via router task `explain` (`prompts/explain_v1.md`; numbers only go in, no record text) or a template when no key / kill switch. Every decision → `decision_log`; every formula → `stats_log`.
+- A person decides: `uv run python -m scripts.release <file> --by NAME [--reject]` (closes the incident, logs a `human_review` decision; nothing is deleted).
+- Analyze on gold after each import: mean + 95% CI by stops and airline, Welch t-test 1-stop vs 2-stop, regression lowest fare vs days to departure, ETS forecast (additive trend + 7-import cycle) with 95% PI and a backtest vs naive (MAE/MAPE) once 24 imports are published.
+- `uv run python -m scripts.trigger_report` → `docs/trigger_report.md` (precision/recall vs `generator_log.csv`, by anomaly kind).
+- Offline demo (60 imports, seed 42, kill switch on, $0): 4 held. Precision 75% (3/4), recall 60% (3/5): spikes 3/3, mix_shift 0/2 (expected: it doesn't move the lowest fare). The false positive was import 16 (z = 3.52): short history plus the upward trend. Stats: 2-stop $86 cheaper (p = 0.004), −$5.81 per day to departure (r = −0.83; generator uses $6), forecast MAE $77 vs naive $124.
+- Known limits: z on raw fares drifts with the trend (a residual-vs-forecast z would fix it); the generator's search date wraps after 110 imports, which would look like a sudden drop in very long runs. Chart PNGs for the README come in Milestone 5.
 
 ## Deployment
 

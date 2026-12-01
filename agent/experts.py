@@ -16,7 +16,7 @@ from pathlib import Path
 import anthropic
 import pydantic
 
-from agent.schemas import URGENCY, Classification, FareQuote
+from agent.schemas import URGENCY, Classification, Explanation, FareQuote
 
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
 
@@ -117,6 +117,14 @@ def claude_extract(record: dict, prompt: str, model: str) -> Reply:
     answer, tokens_in, tokens_out = claude_parse(model, prompt, user, FareQuote)
     return Reply(answer, tokens_in, tokens_out, round((time.perf_counter() - start) * 1000),
                  confidence=1.0 if answer.confidence == "high" else 0.5)
+
+
+def claude_explain(facts: dict, prompt: str, model: str) -> Reply:
+    """Numbers only go in (no record text), so there is nothing in the input to inject."""
+    start = time.perf_counter()
+    user = f"<facts>\n{json.dumps(facts)}\n</facts>"
+    answer, tokens_in, tokens_out = claude_parse(model, prompt, user, Explanation)
+    return Reply(answer, tokens_in, tokens_out, round((time.perf_counter() - start) * 1000))
 
 
 def load_prompt(path: str) -> str:
