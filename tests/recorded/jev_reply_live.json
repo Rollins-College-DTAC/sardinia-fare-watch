@@ -1,0 +1,42 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "category": {
+      "type": "choice",
+      "choice": "layover",
+      "confidence": 1.0,
+      "probabilities": {
+        "layover": 1.0,
+        "baggage": 0.0,
+        "fare_restriction": 0.0,
+        "price_change": 0.0,
+        "other": 0.0
+      }
+    },
+    "urgency": {
+      "type": "score",
+      "score": 0.53,
+      "confidence": 0.51,
+      "legend": {
+        "0": "low: nothing suggests the price will change soon",
+        "1": "medium: worth watching over the next few days",
+        "2": "high: the price just dropped or seats look limited; act today",
+        "3": "critical: looks like an error fare that may disappear within hours"
+      },
+      "probabilities": {
+        "0": 0.48,
+        "1": 0.51,
+        "2": 0.01,
+        "3": 0.0
+      }
+    },
+    "injection": {
+      "type": "noul",
+      "noul": 0.03
+    }
+  },
+  "usage": {
+    "input_tokens": 709,
+    "output_tokens": 94
+  }
+}

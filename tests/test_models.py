@@ -187,6 +187,15 @@ def test_jev_failure_falls_back_and_is_logged(cfg, db, monkeypatch):
     assert rows[1][:2] == ("classify", "rules")  # no Claude key, so rules
 
 
+def test_parses_a_real_recorded_jev_reply(cfg, monkeypatch):
+    live = json.loads((Path(__file__).parent / "recorded" / "jev_reply_live.json").read_text())
+    monkeypatch.setattr(experts, "jev_request", lambda body: live)
+    reply = experts.jev_classify(CSV_RECORD, {}, cfg["models"]["classify"], cfg["thresholds"]["injection"])
+    assert reply.answer.category == "layover" and reply.answer.category_confidence == 1.0
+    assert reply.answer.urgency == 1  # score 0.53 is an expected value on the 0-3 scale
+    assert not reply.answer.injection
+
+
 def test_kill_switch_uses_rules_only(cfg, db, monkeypatch):
     conn, raw = db
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")

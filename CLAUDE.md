@@ -22,8 +22,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 |---|---|---|---|
 | 1 | Repo, environment, data generator (one import per minute) | A new file lands every minute and its name is logged | done |
 | 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | done |
-| 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | **current** |
-| 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | pending |
+| 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | done |
+| 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | **current** |
 | 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | pending |
 | 6 | Cloud: GitHub Actions pipeline, data branch, Streamlit Community Cloud, Claude Routine | The public app updates every minute during a demo run | pending |
 | 7 | Governance docs, prompt-injection test, 30-second overview, README, BINGO card | `scripts/check_bingo.py` passes on the README | pending |
@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 3 — Expert models: 3a done, 3b built; labels drafted by Claude, student review and live scored run next
+## Current milestone: 4 — Clean into SQLite, statistics, forecast, trigger (Milestone 3 done)
 
 ## Milestone 1 notes (done)
 
@@ -78,7 +78,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Live run v2 (`prompts/extract_v2.md` states those 3 export conventions; config now uses v2; `results_v2.md`): Haiku and Haiku → Sonnet core 100%, 0 invented, all PASS. Escalations rose 11 → 16 because v2's confidence rule still treats a convention as "not directly stated" (idea for v3). Haiku classify 98% (G34 overnight → layover; classify prompt unchanged, so run-to-run variation).
 - Eval spend so far: about $0.23 (most is Sonnet escalation).
 - Summaries: 10 Haiku v2 summaries graded in `eval/summary_grades.csv` (one or two per note type, including PII and empty notes). Graded by Claude Code at the student's request — disclose in AI assistance. 10/10 ok: faithful, one sentence, no personal data; 2 borderline (G02 adds the cabin, G28 adds a needless clause).
-- Still to do for "done": save a real Jev reply as a recorded test fixture.
+- Jev verified live: `tests/recorded/jev_reply_live.json` (model jev-1.14.0, record G08) is a real reply and `test_parses_a_real_recorded_jev_reply` checks the parser against it. Real shape adds `usage` tokens (not yet logged; Jev rows show 0 tokens) and returns urgency `score` as an expected value on 0-3 (0.53 here) with per-level `probabilities`; we round the score. Jev's low exact-urgency match (32-34%, ±1 100%) may improve by taking the most likely level instead (idea, not done).
+- Milestone 3 done: 50 labeled records scored, model usage logged, summaries graded.
 
 ## Deployment
 
