@@ -20,8 +20,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
-| 1 | Repo, environment, data generator (one import per minute) | A new file lands every minute and its name is logged | **current** |
-| 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | pending |
+| 1 | Repo, environment, data generator (one import per minute) | A new file lands every minute and its name is logged | done |
+| 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | **current** |
 | 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | pending |
 | 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | pending |
 | 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | pending |
@@ -36,4 +36,12 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 1 — not started (plan awaiting approval)
+## Current milestone: 2 — ETL loop (plan not yet approved)
+
+## Milestone 1 notes (done)
+
+- Run: `uv run python -m generator.generate --minutes 3` (writes to `inbox/`, logs to `generator_log.csv`; override with `INBOX_DIR`, `GENERATOR_LOG`).
+- Files: `sardinia-fare-watch_YYYYMMDD-HHMM.csv|json`, alternating; CSV and JSON use different field names (e.g. `airline` vs `carrier`, `price` vs `fare`).
+- Lowest fare = trend (+$6/day toward departure) + 7-import cycle (±$80) + noise; 2-stop fares ≈ $90 cheaper.
+- ~10% seeded anomalies (`drop`, `spike`, `mix_shift`) logged in `generator_log.csv`; ~5% `_resend` renamed copies (same bytes) for the Milestone 2 duplicate check.
+- Tests: `uv run pytest`.
