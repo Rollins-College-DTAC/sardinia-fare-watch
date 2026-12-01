@@ -102,7 +102,8 @@ def route_with_budget(run: Run, task: str, cfg: dict, budget: Budget) -> Route:
     return r
 
 
-def classify(run, cfg, budget, record, pii, prompts) -> tuple[Classification, str]:
+def classify(run, cfg, budget, record, pii, prompts) -> tuple[Classification, str, dict | None]:
+    """Returns (answer, expert, Jev's category probabilities or None)."""
     r = route_with_budget(run, "classify", cfg, budget)
     if r.expert == "jev":
         version = Path(cfg["prompts"]["jev_questions"]).stem
@@ -111,7 +112,8 @@ def classify(run, cfg, budget, record, pii, prompts) -> tuple[Classification, st
                                                          cfg["thresholds"]["injection"]))
         if reply:
             log_usage(run, "classify", "classify", r, version, reply, "valid", pii, cfg)
-            return reply.answer, r.expert
+            probs = reply.raw.get("answers", {}).get("category", {}).get("probabilities")
+            return reply.answer, r.expert, probs
         r = Route(cfg["models"]["classify_fallback"] if experts.claude_available() else "rules",
                   "Jev gave no usable answer")
     if r.expert != "rules":
@@ -120,12 +122,12 @@ def classify(run, cfg, budget, record, pii, prompts) -> tuple[Classification, st
                             lambda: experts.claude_classify(record, prompts["classify"], r.expert))
         if reply:
             log_usage(run, "classify", "classify", r, version, reply, "valid", pii, cfg)
-            return reply.answer, r.expert
+            return reply.answer, r.expert, None
         r = Route("rules", f"{r.expert} gave no usable answer")
     start = time.perf_counter()
     reply = rules_reply(rules.classify(record), start)
     log_usage(run, "classify", "classify", r, "rules_v1", reply, "valid", pii, cfg)
-    return reply.answer, "rules"
+    return reply.answer, "rules", None
 
 
 def extract(run, cfg, budget, record, pii, prompts) -> tuple[FareQuote | None, str, str]:
@@ -173,14 +175,14 @@ def enrich_file(run: Run, records: list[dict], raw: TinyDB, cfg: dict) -> dict[s
 
     row = run.start("classify")
     classes = [classify(run, cfg, budget, rec, pii, prompts) for rec, pii in redacted]
-    injections = sum(c.injection for c, _ in classes)
+    injections = sum(c.injection for c, _, _ in classes)
     run.finish(row, "warning" if injections else "ok",
-               f"experts: {sorted({e for _, e in classes})}; {injections} injection attempt(s)",
+               f"experts: {sorted({e for _, e, _ in classes})}; {injections} injection attempt(s)",
                rows_in=len(records), rows_out=len(records) - injections, rows_rejected=injections)
 
     row = run.start("extract")
     extractions = [(None, "-", "skipped") if c.injection else extract(run, cfg, budget, rec, pii, prompts)
-                   for (rec, pii), (c, _) in zip(redacted, classes)]
+                   for (rec, pii), (c, _, _) in zip(redacted, classes)]
     run.finish(row, "ok", f"experts: {sorted({e for _, e, o in extractions if o != 'skipped'})}",
                rows_in=len(records) - injections,
                rows_out=sum(q is not None for q, _, _ in extractions))
@@ -189,7 +191,7 @@ def enrich_file(run: Run, records: list[dict], raw: TinyDB, cfg: dict) -> dict[s
     counts = {"ok": 0, "review": 0, "quarantined": 0}
     enriched = raw.table("enriched")
     threshold = cfg["thresholds"]["category_confidence"]
-    for (rec, pii), (c, c_expert), (q, q_expert, outcome) in zip(redacted, classes, extractions):
+    for (rec, pii), (c, c_expert, probs), (q, q_expert, outcome) in zip(redacted, classes, extractions):
         quote_id = rules.normalize_keys(rec).get("quote_id")
         reasons = []
         if c.injection:
@@ -213,7 +215,7 @@ def enrich_file(run: Run, records: list[dict], raw: TinyDB, cfg: dict) -> dict[s
         enriched.insert({
             "run_id": run.run_id, "file_name": run.file_name, "file_sha256": run.file_sha256,
             "quote_id": quote_id, "record": rec, "pii_redacted": pii,
-            "classification": {**c.model_dump(), "expert": c_expert},
+            "classification": {**c.model_dump(), "expert": c_expert, "probabilities": probs},
             "extraction": {**q.model_dump(mode="json"), "expert": q_expert} if q else None,
             "status": status, "reasons": reasons, "enriched_at": now(),
         })

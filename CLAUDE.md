@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 5 — Streamlit dashboard (Milestone 4 done)
+## Current milestone: 5 — Streamlit dashboard: 5a done (Live run page), 5b (other pages) next
 
 ## Milestone 1 notes (done)
 
@@ -93,6 +93,18 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - `uv run python -m scripts.trigger_report` → `docs/trigger_report.md` (precision/recall vs `generator_log.csv`, by anomaly kind).
 - Offline demo (60 imports, seed 42, kill switch on, $0): 4 held. Precision 75% (3/4), recall 60% (3/5): spikes 3/3, mix_shift 0/2 (expected: it doesn't move the lowest fare). The false positive was import 16 (z = 3.52): short history plus the upward trend. Stats: 2-stop $86 cheaper (p = 0.004), −$5.81 per day to departure (r = −0.83; generator uses $6), forecast MAE $77 vs naive $124.
 - Known limits: z on raw fares drifts with the trend (a residual-vs-forecast z would fix it); the generator's search date wraps after 110 imports, which would look like a sudden drop in very long runs. Chart PNGs for the README come in Milestone 5.
+
+## Milestone 5a notes (Live run page, done)
+
+- Dependency added (approved): streamlit 1.68.0 (Altair comes with it). vl-convert-python is approved for 5b chart PNGs but not added yet.
+- Run: `uv run streamlit run app.py` (entry point `app.py` at the repo root, per the Deployment note). `DATA_DIR` picks the data folder.
+- `dashboard/data.py`: read-only SQLite (`mode=ro`) and TinyDB read as plain JSON; the dashboard never writes.
+- `dashboard/flow.py`: Graphviz DOT in two rows (Detect → Extract, Validate → Publish/Hold); colors from run_log status; Detect shows the file, Classify/Extract the experts, Decide |z| vs 3, edges rows passed; the branch not taken is dashed; a decided hold shows "released/rejected by NAME".
+- `dashboard/live_run.py`: `st.fragment(run_every=5)` with a live toggle (off = pick any of the last 200 runs); one panel per step with its description, file, run_log line and SQL + parameters from sql_log; Classify shows Jev's probability bars and the confidence formula (enriched docs now keep Jev's `probabilities`); Decide shows the z formula and the plugged-in line with `st.latex`.
+- Held imports: one banner with a count, then a section per held import with name, reviewer passcode, Release to gold / Reject. Buttons run `scripts/release.py` in a subprocess (one audited write path). `REVIEWER_PASSCODE` (env or Streamlit secrets) is required when set; without it the page warns that anyone can decide. Milestone 6 swaps the subprocess for a GitHub Actions call in the cloud.
+- Tests (`tests/test_dashboard.py`) drive the real app with Streamlit's AppTest on a seeded database: held → visible with formula and SQL → released on screen; a wrong passcode does nothing.
+- Checked in the browser on the 60-import demo: released the false positive (0916.csv) on screen; chart showed "released by Demo reviewer".
+- 5b next: Data, Models (MoE), Pipeline history, Analytics, Governance pages; chart PNGs in `docs/images/`.
 
 ## Deployment
 
