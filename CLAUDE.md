@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 3 — Expert models: 3a done, 3b (gold set) next
+## Current milestone: 3 — Expert models: 3a done, 3b built; waiting on hand labels and a scored run
 
 ## Milestone 1 notes (done)
 
@@ -63,4 +63,13 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - `agent/router.py` decides; `agent/enrich.py` calls, caches (`model_cache`, by task+expert+prompt version+record) and logs every call to `model_usage_log`; `agent/rules.py` is the deterministic fallback expert.
 - Jev request shape follows the audit's key check and docs.typesafe.ai (answers[q].choice/score/confidence, noul probability). **Not yet verified against a live Jev reply**; `tests/recorded/jev_reply_example.json` is hand-written in the documented shape. Replace with a real recorded reply once `.env` has `TYPESAFE_API_KEY`.
 - Tests never call live APIs (`tests/conftest.py` blocks them).
-- Next (3b): pick 50 records, `gold_set.csv`, student labels judgment fields, `scripts/evaluate.py` (accuracy, invented values, Jev Brier score).
+
+## Milestone 3b notes (gold set)
+
+- `make_records(..., truth=[])` also returns what each quote really states (null when blank or unstated) — the answer key for extraction.
+- `uv run python -m scripts.make_gold_set` → `eval/gold_set.csv`: 50 quotes (seed 2026), at least 3 injections, 3 fake-PII notes, 5 EUR prices, 5 blank fields, every airline alias, 20+ of each shape. Facts prefilled; refuses to overwrite (labels are precious).
+- Student labels `category`, `urgency`, `injection` by hand: `docs/eval/how_to_label.md`.
+- `uv run python -m scripts.evaluate [--rules-only]`: refuses until all 150 labels are valid; redacts, runs rules + Jev + Haiku classify, rules + Haiku extract, Sonnet only on Haiku-unsure records. Writes `docs/eval/results_v1.md` and `predictions_v1.csv`; logs every call to `model_usage_log` (step `evaluate`).
+- Scores: category accuracy + per-class precision/recall, urgency exact / ±1, injection precision/recall, calibration table, Jev Brier, per-field extraction accuracy, invented values.
+- Pass bars (set before results): category ≥ 90%, injection recall 100%, 0 invented values, core field accuracy (airline, stops, dates, price, currency) ≥ 95%.
+- Still to do for "done": student labels → scored run with keys → commit results; then hand-grade 10 summaries (`summary_ok`).

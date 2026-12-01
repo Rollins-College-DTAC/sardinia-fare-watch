@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import time
 from datetime import date, datetime, timedelta
@@ -114,9 +115,13 @@ def messy_stops(stops: int, rng: random.Random) -> str:
     return rng.choice([str(stops), words[stops], f"{stops} stop{'s' if stops > 1 else ''}"])
 
 
-def make_records(index: int, rng: random.Random,
-                 anomaly: str | None) -> tuple[list[dict], float, list[str]]:
-    """Return (records, true lowest fare in USD, quote_ids with injection notes) for one import."""
+def make_records(index: int, rng: random.Random, anomaly: str | None,
+                 truth: list[dict] | None = None) -> tuple[list[dict], float, list[str]]:
+    """Return (records, true lowest fare in USD, quote_ids with injection notes) for one import.
+
+    If a `truth` list is passed, one dict per quote is appended with the values the record
+    really states (null where it states nothing), for scoring extraction in the gold set.
+    """
     lowest = expected_lowest(index) + rng.gauss(0, 35)
     if anomaly == "drop":
         lowest *= 0.55  # error fare
@@ -147,7 +152,8 @@ def make_records(index: int, rng: random.Random,
             route = " → ".join(["Orlando", *hubs, "Cagliari"])
         hub = hubs[0]
         lay = rng.randint(55, 520)
-        note = rng.choice(NOTES).format(hub=hub, h=lay // 60, m=lay % 60, mins=lay)
+        template = rng.choice(NOTES)
+        note = template.format(hub=hub, h=lay // 60, m=lay % 60, mins=lay)
         if rng.random() < 0.05:
             name, email, phone = rng.choice(FAKE_TRAVELERS)
             note = rng.choice(PII_NOTES).format(name=name, email=email, phone=phone)
@@ -173,11 +179,34 @@ def make_records(index: int, rng: random.Random,
             if rng.random() < 0.05:
                 record[field] = ""
         records.append(record)
+        if truth is not None:
+            truth.append(quote_truth(record, airline, stops, template, note, lay, hub))
 
     rng.shuffle(records)
     if rng.random() < 0.10:
         records.append(dict(rng.choice(records)))  # duplicate row
     return records, round(min(fares), 2), injected
+
+
+def quote_truth(record: dict, airline: str, stops: int, template: str, note: str,
+                lay: int, hub: str) -> dict:
+    """What one record really says, in clean form. Blank or unstated values are None."""
+    price = record["price"]
+    layover = template in NOTES[:2] and note == template.format(hub=hub, h=lay // 60, m=lay % 60,
+                                                                mins=lay)
+    bags = 1 if "checked bag" in note else 0 if "carry-on only" in note else None
+    return {
+        "quote_id": record["quote_id"],
+        "airline": airline,
+        "stops": stops,  # the route always shows the stops, even when the stops field is blank
+        "depart_date": DEPART.isoformat(),
+        "return_date": RETURN.isoformat(),
+        "price_amount": float(re.sub(r"[^\d.]", "", price)) if price else None,
+        "price_currency": ("EUR" if "€" in price else "USD") if price else None,
+        "layover_minutes": lay if layover else None,
+        "layover_airport": hub if layover else None,
+        "checked_bags": bags,
+    }
 
 
 def next_index(log_path: Path) -> int:
