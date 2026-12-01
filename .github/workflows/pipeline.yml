@@ -1,0 +1,50 @@
+# Runs the agent once a minute inside one job, then saves state to the `data` branch.
+# Start it from the Actions tab: pipeline → Run workflow → minutes.
+name: pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How many minutes to run (one import per minute, max 30)"
+        required: true
+        default: "15"
+
+permissions:
+  contents: write   # lets the job push the data branch with GITHUB_TOKEN (which never triggers other workflows)
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false   # never let two runs write the data branch at once
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+      MINUTES: ${{ inputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git for commits
+        run: |
+          git config --global user.name "pipeline-bot"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Check out the data branch into state/
+        run: |
+          if git fetch origin data:data 2>/dev/null; then
+            git worktree add state data
+          else
+            git worktree add --orphan -b data state
+          fi
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Run the agent
+        run: uv run python -m agent.cloud_loop --minutes "$MINUTES" --state state --push

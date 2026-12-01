@@ -1,0 +1,75 @@
+# A person's Release / Reject from the cloud app. The app starts this with the GitHub API.
+# Job 1 records the decision on the append-only `reviews` branch.
+# Job 2 applies it to the data branch (it waits if a pipeline run is busy; that run also applies it).
+name: review
+
+on:
+  workflow_dispatch:
+    inputs:
+      file_name:
+        description: "Held import file name"
+        required: true
+      decision:
+        description: "release or reject"
+        required: true
+        type: choice
+        options: [release, reject]
+      reviewer:
+        description: "Who decided"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: reviews
+      cancel-in-progress: false
+    env:  # inputs reach the script only as environment variables, never pasted into shell code
+      FILE_NAME: ${{ inputs.file_name }}
+      DECISION: ${{ inputs.decision }}
+      REVIEWER: ${{ inputs.reviewer }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - name: Record the decision on the reviews branch
+        run: |
+          git config --global user.name "review-bot"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          if git fetch origin reviews:reviews 2>/dev/null; then
+            git worktree add reviews reviews
+          else
+            git worktree add --orphan -b reviews reviews
+          fi
+          uv run python -m agent.reviews record --dir reviews
+          git -C reviews add .
+          git -C reviews commit -q -m "Review decision"
+          for attempt in 1 2 3; do
+            git -C reviews push -q origin HEAD:reviews && exit 0
+            git -C reviews pull -q --rebase origin reviews
+          done
+          exit 1
+
+  apply:
+    needs: record
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pipeline
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the data branch into state/
+        run: |
+          git config --global user.name "pipeline-bot"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin data:data
+          git worktree add state data
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - name: Apply pending decisions
+        run: uv run python -m agent.cloud_loop --minutes 0 --state state --push

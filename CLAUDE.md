@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 6 — Cloud: GitHub Actions, data branch, Streamlit Community Cloud, Routine (Milestone 5 done)
+## Current milestone: 6 — Cloud: 6a built (Actions + data branch); 6b Streamlit Cloud and 6c Routine next
 
 ## Milestone 1 notes (done)
 
@@ -115,6 +115,15 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Analytics: lowest fare per import (status colors), trigger precision/recall vs `GENERATOR_LOG`, CI chart, t-test, regression chart, forecast with 95% PI and backtest metrics; each with "How this was calculated". CI and PI are rebuilt from logged inputs (`ui.with_extras`).
 - Governance: kill switch, tokens/cost today vs daily cap, gold-set summary tables from the latest `docs/eval/results_v*.md`, calibration chart computed from `predictions_<tag>.csv` + gold labels (no API calls), spend by day/expert, open review queue, incidents by status, doc links.
 - `uv run python -m scripts.export_charts` → `docs/images/*.png` (same chart code). Current PNGs come from the offline 60-import demo (kill switch on); regenerate from the real cloud data in Milestone 7.
+
+## Milestone 6a notes (GitHub Actions + data branch, built)
+
+- `agent/cloud_loop.py`: one import per minute for N minutes (max 30) inside one job; each minute applies pending review decisions, runs the full pipeline, writes `exports/daily_summary.json`, folds the WAL into `analytics.sqlite`, and amend-commits + force-pushes `state/` to the `data` branch (one commit deep). `--minutes 0` = apply reviews and save only.
+- `agent/export.py`: daily summary (numbers only, no record text): imports by status, holds with z and outcome, incidents, model usage/cost by expert, tokens today, forecast vs actual, policy flags.
+- `agent/reviews.py`: cloud Release/Reject. review.yml job 1 validates inputs (exact file-name pattern, release/reject, 1–60 safe characters for the name) and records a JSON file on the append-only `reviews` branch; job 2 (concurrency group `pipeline`) applies it. The running pipeline also applies pending decisions each minute. Applying goes through `scripts/release.py`; already-decided imports are skipped.
+- Workflows: `pipeline.yml` (Run workflow, minutes default 15, concurrency `pipeline`, `uv sync --no-dev`), `review.yml`, `tests.yml` (pytest on every push, no keys). Inputs reach scripts only as env vars.
+- Secrets needed in GitHub Actions: `ANTHROPIC_API_KEY`, `TYPESAFE_API_KEY` (class-standard names).
+- Caveat: GitHub cancels an older *pending* run in a concurrency group when a newer one queues, so starting a pipeline while a review apply is queued can cancel the apply (the pipeline applies it anyway).
 
 ## Deployment
 
