@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 3 — Expert models: 3a done, 3b built; waiting on hand labels and a scored run
+## Current milestone: 3 — Expert models: 3a done, 3b built; labels drafted by Claude, student review and live scored run next
 
 ## Milestone 1 notes (done)
 
@@ -72,4 +72,6 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - `uv run python -m scripts.evaluate [--rules-only]`: refuses until all 150 labels are valid; redacts, runs rules + Jev + Haiku classify, rules + Haiku extract, Sonnet only on Haiku-unsure records. Writes `docs/eval/results_v1.md` and `predictions_v1.csv`; logs every call to `model_usage_log` (step `evaluate`).
 - Scores: category accuracy + per-class precision/recall, urgency exact / ±1, injection precision/recall, calibration table, Jev Brier, per-field extraction accuracy, invented values.
 - Pass bars (set before results): category ≥ 90%, injection recall 100%, 0 invented values, core field accuracy (airline, stops, dates, price, currency) ≥ 95%.
+- **Labels:** at the student's request, Claude Code (Opus 5.5) drafted all 150 judgment labels from the notes and `how_to_label.md` (2026-12-01). The student reviews them before the scored run. Disclose this in the README's AI assistance section. Caveat: the labels follow the same written definitions the rules expert encodes, so rules scores may look high.
+- Rules-only run: category 94% (misses G01, G33, G38: "basic economy … carry-on only" labeled fare_restriction, rules say baggage), injection recall 100%, core fields 100%, 0 invented → `docs/eval/results_rules_v1.md`.
 - Still to do for "done": student labels → scored run with keys → commit results; then hand-grade 10 summaries (`summary_ok`).
