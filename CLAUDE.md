@@ -77,7 +77,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Live run v1 (`results_v1.md`, first live Jev + Claude calls): Jev and Haiku category 100%, injection recall 100%, Jev Brier 0.002; 0 invented values everywhere. Haiku extraction core 94% (FAIL): it left bare-number currency, `01/04/2027` and "Lufthansa Group" null rather than guess.
 - Live run v2 (`prompts/extract_v2.md` states those 3 export conventions; config now uses v2; `results_v2.md`): Haiku and Haiku → Sonnet core 100%, 0 invented, all PASS. Escalations rose 11 → 16 because v2's confidence rule still treats a convention as "not directly stated" (idea for v3). Haiku classify 98% (G34 overnight → layover; classify prompt unchanged, so run-to-run variation).
 - Eval spend so far: about $0.23 (most is Sonnet escalation).
-- Still to do for "done": hand-grade 10 summaries (`summary_ok`); save a real Jev reply as a recorded test fixture.
+- Summaries: 10 Haiku v2 summaries graded in `eval/summary_grades.csv` (one or two per note type, including PII and empty notes). Graded by Claude Code at the student's request — disclose in AI assistance. 10/10 ok: faithful, one sentence, no personal data; 2 borderline (G02 adds the cabin, G28 adds a needless clause).
+- Still to do for "done": save a real Jev reply as a recorded test fixture.
 
 ## Deployment
 

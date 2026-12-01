@@ -1,0 +1,11 @@
+gold_id,expert,notes,summary,summary_ok,comment
+G01,claude-haiku-5-5,"basic economy - no seat selection, carry-on only",Basic economy with no seat selection and carry-on only.,yes,Faithful and complete
+G02,claude-haiku-5-5,"layover 448 min at MUC, tight connection",Economy fare with a 448-minute layover at Munich that the notes call a tight connection.,yes,"Faithful; adds the cabin from the record (true, but not from the notes)"
+G04,claude-haiku-5-5,fare went up overnight :(,The notes say the fare went up overnight.,yes,Faithful
+G08,claude-haiku-5-5,Long layover in CDG (1h 33m),Long layover in CDG of 1h 33m.,yes,Faithful; repeats the notes' own word 'long'
+G10,claude-haiku-5-5,includes 1 checked bag,The notes say one checked bag is included.,yes,Faithful
+G15,claude-haiku-5-5,"Booked for Lena Park, contact lena.park@example.com",The notes record a booking for a named passenger with a contact email.,yes,No personal data in the summary (input was redacted)
+G16,claude-haiku-5-5,,,yes,Empty notes give a null summary as the prompt requires
+G17,claude-haiku-5-5,price dropped since yesterday,The notes say the price dropped since yesterday.,yes,Faithful
+G18,claude-haiku-5-5,"overnight flight, arrives next day",The notes say the overnight flight arrives the next day.,yes,Faithful
+G28,claude-haiku-5-5,"Booked for Maria Rossi, contact maria.rossi@example.com","Remarks note the booking for a named traveler with a contact email, with no layover or baggage details.",yes,"No personal data; the 'no layover or baggage' clause is true but unneeded"
