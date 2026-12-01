@@ -3,7 +3,9 @@ name = "sardinia-fare-watch"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic==2.16.0",
     "apscheduler==3.11.0",
+    "pydantic==2.14.4",
     "tinydb==4.8.2",
 ]
 

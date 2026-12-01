@@ -9,6 +9,7 @@ import json
 import os
 import sqlite3
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -43,6 +44,15 @@ CREATE TABLE IF NOT EXISTS decision_log (
 CREATE TABLE IF NOT EXISTS incident_log (
   incident_id TEXT, run_id TEXT, kind TEXT, detail TEXT, status TEXT,
   decided_by TEXT, opened_at TEXT, closed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS model_cache (
+  cache_key TEXT PRIMARY KEY,  -- sha256 of task, expert, prompt version and record
+  expert TEXT, output_json TEXT, confidence REAL, created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS review_queue (
+  run_id TEXT, file_name TEXT, quote_id TEXT, reason TEXT,
+  status TEXT,                 -- open, accepted, corrected, rejected
+  decided_by TEXT, created_at TEXT, decided_at TEXT
 );
 """
 
@@ -116,6 +126,6 @@ class Run:
         self.conn.execute(
             "INSERT INTO incident_log (incident_id, run_id, kind, detail, status, opened_at)"
             " VALUES (?, ?, ?, ?, 'open', ?)",
-            (f"inc-{self.run_id}", self.run_id, kind, detail, now()),
+            (f"inc-{uuid.uuid4().hex[:8]}", self.run_id, kind, detail, now()),
         )
         self.conn.commit()

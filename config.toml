@@ -1,0 +1,30 @@
+# Sardinia Fare Watch settings. No secrets here: keys live in .env / GitHub / Streamlit secrets.
+
+[models]
+classify = "jev-latest"               # TypeSafe Jev
+classify_fallback = "claude-haiku-5-5" # used when there is no TYPESAFE_API_KEY
+extract = "claude-haiku-5-5"
+escalate = "claude-sonnet-5-5"        # re-extract when Haiku is unsure or invalid
+
+[prompts]
+jev_questions = "prompts/jev_questions_v1.json"
+classify = "prompts/classify_v1.md"
+extract = "prompts/extract_v1.md"
+
+[thresholds]
+category_confidence = 0.6  # below this, the record goes to the review queue
+injection = 0.5            # Jev noul probability at or above this = injection
+
+[budget]
+max_tokens_per_run = 60000     # one file
+max_tokens_per_day = 1500000
+
+[switches]
+kill_switch = false  # true = no model calls; rules only. Env KILL_SWITCH=1 also turns it on.
+
+[prices_usd_per_million]  # [input, output], for estimated_cost_usd
+"claude-haiku-5-5" = [0.10, 0.50]
+"claude-sonnet-5-5" = [2.00, 10.00]
+
+[fx]
+eur_per_usd = 0.92

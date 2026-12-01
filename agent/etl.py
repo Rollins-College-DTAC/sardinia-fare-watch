@@ -1,4 +1,4 @@
-"""The ETL loop's first two steps: Detect and Land.
+"""The ETL loop for one file: Detect, Land, then the model steps in agent/enrich.py.
 
 Detect: log the file's name, size and SHA-256 hash; skip a hash already landed.
 Land:   store every record as-is in TinyDB (the raw layer), then move the file
@@ -19,7 +19,9 @@ from pathlib import Path
 
 from tinydb import TinyDB
 
+from agent.config import load_config
 from agent.db import DATA_DIR, Run, now
+from agent.enrich import enrich_file
 
 INBOX = Path(os.environ.get("INBOX_DIR", "inbox"))
 PROCESSED = Path(os.environ.get("PROCESSED_DIR", "processed"))
@@ -58,7 +60,7 @@ def move(path: Path, folder: Path, run_id: str) -> Path:
     return dest
 
 
-def process_file(path: Path, conn: sqlite3.Connection, raw: TinyDB,
+def process_file(path: Path, conn: sqlite3.Connection, raw: TinyDB, cfg: dict,
                  processed: Path = PROCESSED, quarantine: Path = QUARANTINE) -> str:
     """Detect and land one file. Returns 'landed', 'skipped' or 'quarantined'."""
     run = Run(conn, new_run_id(), path.name)
@@ -98,6 +100,7 @@ def process_file(path: Path, conn: sqlite3.Connection, raw: TinyDB,
     dest = move(path, processed, run.run_id)
     run.finish(row, "ok", f"{len(records)} raw records to TinyDB; moved to {dest.parent.name}/",
                rows_in=len(records), rows_out=len(records), rows_rejected=0)
+    enrich_file(run, records, raw, cfg)
     return "landed"
 
 
@@ -108,9 +111,10 @@ def scan_inbox(conn: sqlite3.Connection, inbox: Path = INBOX, data_dir: Path = D
     if not inbox.exists():
         return counts
     data_dir.mkdir(parents=True, exist_ok=True)
+    cfg = load_config()
     with TinyDB(data_dir / "raw.json") as raw:
         for path in sorted(p for p in inbox.iterdir() if p.is_file()):
             if time.time() - path.stat().st_mtime < SETTLE_SECONDS:
                 continue
-            counts[process_file(path, conn, raw, processed, quarantine)] += 1
+            counts[process_file(path, conn, raw, cfg, processed, quarantine)] += 1
     return counts

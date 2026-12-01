@@ -9,6 +9,7 @@ from datetime import datetime
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 
+from agent.config import load_dotenv
 from agent.db import connect
 from agent.etl import scan_inbox
 
@@ -29,6 +30,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Sardinia Fare Watch agent")
     parser.add_argument("--once", action="store_true", help="one pass over inbox/, then exit")
     args = parser.parse_args()
+    load_dotenv()
     if args.once:
         run_once()
         return

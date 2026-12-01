@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 3 — Expert models (plan not yet approved)
+## Current milestone: 3 — Expert models: 3a done, 3b (gold set) next
 
 ## Milestone 1 notes (done)
 
@@ -54,3 +54,13 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Files younger than 2 s are left for the next pass (may still be being written). Duplicate rows inside a file stay in the raw layer; cleaning is Milestone 4.
 - Paths: `INBOX_DIR`, `PROCESSED_DIR`, `QUARANTINE_DIR`, `DATA_DIR` env vars.
 - Not yet built from the ETL steps: redact, route/classify, extract, validate (M3); load, decide, act (M4).
+
+## Milestone 3a notes (router and experts, done)
+
+- Decisions: anthropic + pydantic added; generator adds fake traveler PII (~5% notes) and injection notes (~1 in 30 quotes, ids in `generator_log.csv` `injection_quote_ids`); gold set = facts prefilled from generator truth, category/urgency/injection hand-labeled by the student before any model runs; 3a before 3b.
+- `config.toml`: model names (extract `claude-haiku-5-5`, escalate `claude-sonnet-5-5`, classify `jev-latest`), thresholds, token caps, kill switch, prices. Course reference names Haiku 4.5; Haiku 5.5 is the current, cheaper model.
+- Flow per file after Land: redact (`agent/redact.py`) → classify (`jev` → Claude fallback → `rules`) → extract (Haiku; low confidence or invalid → Sonnet) → validate (ok / `review_queue` / quarantined + incident). Enriched records go to TinyDB table `enriched`.
+- `agent/router.py` decides; `agent/enrich.py` calls, caches (`model_cache`, by task+expert+prompt version+record) and logs every call to `model_usage_log`; `agent/rules.py` is the deterministic fallback expert.
+- Jev request shape follows the audit's key check and docs.typesafe.ai (answers[q].choice/score/confidence, noul probability). **Not yet verified against a live Jev reply**; `tests/recorded/jev_reply_example.json` is hand-written in the documented shape. Replace with a real recorded reply once `.env` has `TYPESAFE_API_KEY`.
+- Tests never call live APIs (`tests/conftest.py` blocks them).
+- Next (3b): pick 50 records, `gold_set.csv`, student labels judgment fields, `scripts/evaluate.py` (accuracy, invented values, Jev Brier score).

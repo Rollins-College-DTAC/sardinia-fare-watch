@@ -1,0 +1,7 @@
+{
+  "answers": {
+    "category": {"choice": "layover", "probabilities": {"layover": 0.91, "baggage": 0.03, "fare_restriction": 0.02, "price_change": 0.02, "other": 0.02}, "confidence": 0.89},
+    "urgency": {"score": 1, "legend": ["low", "medium", "high", "critical"], "probabilities": [0.2, 0.6, 0.15, 0.05], "confidence": 0.47},
+    "injection": {"noul": 0.03}
+  }
+}
