@@ -21,8 +21,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 | # | Milestone | Done when | Status |
 |---|---|---|---|
 | 1 | Repo, environment, data generator (one import per minute) | A new file lands every minute and its name is logged | done |
-| 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | **current** |
-| 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | pending |
+| 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | done |
+| 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | **current** |
 | 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | pending |
 | 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | pending |
 | 6 | Cloud: GitHub Actions pipeline, data branch, Streamlit Community Cloud, Claude Routine | The public app updates every minute during a demo run | pending |
@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 2 — ETL loop (plan not yet approved)
+## Current milestone: 3 — Expert models (plan not yet approved)
 
 ## Milestone 1 notes (done)
 
@@ -45,3 +45,12 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Lowest fare = trend (+$6/day toward departure) + 7-import cycle (±$80) + noise; 2-stop fares ≈ $90 cheaper.
 - ~10% seeded anomalies (`drop`, `spike`, `mix_shift`) logged in `generator_log.csv`; ~5% `_resend` renamed copies (same bytes) for the Milestone 2 duplicate check.
 - Tests: `uv run pytest`.
+
+## Milestone 2 notes (done)
+
+- Run: `uv run python -m agent.run` (scans `inbox/` every 15 s via APScheduler) or `--once` (one pass, for Actions).
+- `agent/db.py`: all log tables in `data/analytics.sqlite` (WAL); `Run.run_sql(step, sql, params)` logs every query to `sql_log`; `Run.start/finish` write one `run_log` row per step.
+- `agent/etl.py`: Detect (size + SHA-256; a hash already landed is skipped with status `warning`) → Land (raw records as-is into `data/raw.json` TinyDB, tagged run_id/file/hash) → move to `processed/`; unreadable files go to `quarantine/` with an open `incident_log` row.
+- Files younger than 2 s are left for the next pass (may still be being written). Duplicate rows inside a file stay in the raw layer; cleaning is Milestone 4.
+- Paths: `INBOX_DIR`, `PROCESSED_DIR`, `QUARANTINE_DIR`, `DATA_DIR` env vars.
+- Not yet built from the ETL steps: redact, route/classify, extract, validate (M3); load, decide, act (M4).
