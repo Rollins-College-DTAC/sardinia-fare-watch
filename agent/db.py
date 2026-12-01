@@ -80,7 +80,7 @@ CREATE VIEW IF NOT EXISTS gold_quotes AS
 
 
 def now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    return datetime.now().isoformat(timespec="milliseconds")
 
 
 def connect(data_dir: Path = DATA_DIR) -> sqlite3.Connection:

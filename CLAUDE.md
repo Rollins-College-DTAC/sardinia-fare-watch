@@ -24,8 +24,8 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 | 2 | ETL loop: detect, hash, land in TinyDB, run log, SQL logging | A duplicate file is skipped and shown in the log | done |
 | 3 | Expert models: MoE router, Jev classification, Claude extraction, review queue, gold set | 50 hand-labeled records scored; model usage logged | done |
 | 4 | Clean into SQLite, statistics, forecast, trigger and action | The trigger fires on a seeded anomaly in a test | done |
-| 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | **current** |
-| 6 | Cloud: GitHub Actions pipeline, data branch, Streamlit Community Cloud, Claude Routine | The public app updates every minute during a demo run | pending |
+| 5 | Streamlit dashboard: live flow chart, step panels with SQL and formulas, MoE view | An import is held and released on screen with its file name, SQL and formula | done |
+| 6 | Cloud: GitHub Actions pipeline, data branch, Streamlit Community Cloud, Claude Routine | The public app updates every minute during a demo run | **current** |
 | 7 | Governance docs, prompt-injection test, 30-second overview, README, BINGO card | `scripts/check_bingo.py` passes on the README | pending |
 
 ## Rules
@@ -36,7 +36,7 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Every step logs file name, SQL, model used, and formulas with values.
 - Ask before adding dependencies not named in the course references.
 
-## Current milestone: 5 — Streamlit dashboard: 5a done (Live run page), 5b (other pages) next
+## Current milestone: 6 — Cloud: GitHub Actions, data branch, Streamlit Community Cloud, Routine (Milestone 5 done)
 
 ## Milestone 1 notes (done)
 
@@ -104,7 +104,17 @@ Data Analytics with AI final project: a governed data agent built with Claude Co
 - Held imports: one banner with a count, then a section per held import with name, reviewer passcode, Release to gold / Reject. Buttons run `scripts/release.py` in a subprocess (one audited write path). `REVIEWER_PASSCODE` (env or Streamlit secrets) is required when set; without it the page warns that anyone can decide. Milestone 6 swaps the subprocess for a GitHub Actions call in the cloud.
 - Tests (`tests/test_dashboard.py`) drive the real app with Streamlit's AppTest on a seeded database: held → visible with formula and SQL → released on screen; a wrong passcode does nothing.
 - Checked in the browser on the 60-import demo: released the false positive (0916.csv) on screen; chart showed "released by Demo reviewer".
-- 5b next: Data, Models (MoE), Pipeline history, Analytics, Governance pages; chart PNGs in `docs/images/`.
+
+## Milestone 5b notes (other pages, done)
+
+- Dependency: vl-convert-python 1.9.0.post1 in the **dev** group only (PNG export runs locally; keeps 32 MB out of the cloud app).
+- Pages are files in `dashboard/pages/` (thin wrappers) so AppTest can switch to them; each calls a `render()` in `dashboard/<name>.py`. Shared Altair charts in `dashboard/charts.py`; helpers in `dashboard/ui.py` (`how_calculated` expander: formula, plugged-in values, SQL).
+- Data: silver quotes with filters, quality metrics (duplicates skipped, quarantined, open review), missing-% per field, imports per minute.
+- Models (MoE): swimlane per expert, task → expert bars, per-expert calls/failed/latency/confidence/tokens/cost, route reasons; eval calls hidden unless toggled.
+- Pipeline history: step durations (last 30 runs), per-run table, log rows + SQL counts for a picked run. `db.now()` now logs milliseconds so durations are real.
+- Analytics: lowest fare per import (status colors), trigger precision/recall vs `GENERATOR_LOG`, CI chart, t-test, regression chart, forecast with 95% PI and backtest metrics; each with "How this was calculated". CI and PI are rebuilt from logged inputs (`ui.with_extras`).
+- Governance: kill switch, tokens/cost today vs daily cap, gold-set summary tables from the latest `docs/eval/results_v*.md`, calibration chart computed from `predictions_<tag>.csv` + gold labels (no API calls), spend by day/expert, open review queue, incidents by status, doc links.
+- `uv run python -m scripts.export_charts` → `docs/images/*.png` (same chart code). Current PNGs come from the offline 60-import demo (kill switch on); regenerate from the real cloud data in Milestone 7.
 
 ## Deployment
 

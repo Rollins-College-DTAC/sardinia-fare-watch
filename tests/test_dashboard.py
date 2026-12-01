@@ -8,28 +8,36 @@ from streamlit.testing.v1 import AppTest
 
 from agent import etl
 from agent.db import connect
+from dashboard.data import connect as connect_ro
 from dashboard.flow import build_dot
 from generator.generate import write_import
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
-@pytest.fixture
-def seeded(tmp_path, monkeypatch):
-    """14 normal imports and one seeded price drop, processed by the agent (rules only)."""
+def seed(tmp_path, monkeypatch, n=15):
+    """n − 1 normal imports and one seeded price drop, processed by the agent (rules only)."""
     monkeypatch.setattr(etl, "SETTLE_SECONDS", 0)
     dirs = {n: tmp_path / n for n in ("inbox", "data", "processed", "quarantine")}
     conn = connect(dirs["data"])
-    for i in range(15):
-        write_import(dirs["inbox"], dirs["data"] / "generator_log.csv", datetime(2026, 12, 1, 14, i),
-                     random.Random(i), index=i, anomaly="drop" if i == 14 else None)
+    for i in range(n):
+        write_import(dirs["inbox"], dirs["data"] / "generator_log.csv",
+                     datetime(2026, 12, 1, 14 + i // 60, i % 60), random.Random(i), index=i,
+                     anomaly="drop" if i == 14 else None)
     etl.scan_inbox(conn, dirs["inbox"], dirs["data"], dirs["processed"], dirs["quarantine"])
     run_id, file_name = conn.execute("SELECT run_id, file_name FROM imports WHERE status = 'held'").fetchone()
     conn.close()
     monkeypatch.setenv("DATA_DIR", str(dirs["data"]))
+    monkeypatch.setenv("GENERATOR_LOG", str(dirs["data"] / "generator_log.csv"))
+    return dirs["data"], run_id, file_name
+
+
+@pytest.fixture
+def seeded(tmp_path, monkeypatch):
+    data_dir, run_id, file_name = seed(tmp_path, monkeypatch)
     monkeypatch.delenv("REVIEWER_PASSCODE", raising=False)
     monkeypatch.chdir(tmp_path)  # so the app's load_dotenv() never reads the real .env
-    return dirs["data"], run_id, file_name
+    return data_dir, run_id, file_name
 
 
 def import_status(data_dir, file_name):
@@ -80,3 +88,46 @@ def test_flow_chart_lights_the_branch_taken():
     assert 'decide -> publish [style="solid"]' in published
     released = build_dot({}, {"import_status": "released", "decided_by": "Chris"})
     assert "released by Chris" in released
+
+
+PAGES = ["data_page", "models_page", "history_page", "analytics_page", "governance_page"]
+
+
+@pytest.fixture(scope="module")
+def big(tmp_path_factory):
+    """30 imports, enough for every statistic including the forecast."""
+    mp = pytest.MonkeyPatch()
+    tmp = tmp_path_factory.mktemp("big")
+    out = seed(tmp, mp, n=30)
+    mp.delenv("REVIEWER_PASSCODE", raising=False)
+    mp.chdir(tmp)
+    yield out
+    mp.undo()
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_renders_on_real_data(big, page):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.switch_page(f"dashboard/pages/{page}.py").run()
+    assert not at.exception, at.exception
+
+
+def test_analytics_shows_each_method_with_its_formula(big):
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.switch_page("dashboard/pages/analytics_page.py").run()
+    latex = " ".join(l.value for l in at.latex)
+    for formula in (r"t_{0.975", r"\sqrt{\dfrac{s_1^2}", r"\hat{y} = \beta_0", r"\hat{y}_{t+h} \pm 1.96"):
+        assert formula in latex, formula
+    assert [m.label for m in at.metric][:2] == ["Imports decided", "Held"]
+    assert any(m.label == "Recall" for m in at.metric)
+
+
+def test_chart_pngs_export(big, tmp_path):
+    from scripts import export_charts
+    conn = connect_ro()
+    names = set(export_charts.build(conn))
+    assert {"lowest_fare_per_import", "average_fare_ci", "fare_vs_days_regression", "forecast"} <= names
+    chart = export_charts.build(conn)["forecast"]
+    chart.save(tmp_path / "f.png")
+    assert (tmp_path / "f.png").stat().st_size > 1000
+    conn.close()
