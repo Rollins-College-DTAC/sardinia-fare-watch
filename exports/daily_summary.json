@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-01T23:47:55.077",
+  "date": "2026-12-01",
+  "simulated_data": true,
+  "imports": {
+    "total": 5,
+    "published": 5
+  },
+  "holds": [],
+  "incidents": [
+    {
+      "kind": "injection",
+      "status": "open",
+      "count": 2
+    }
+  ],
+  "open_review_items": 1,
+  "model_usage": [
+    {
+      "expert": "claude-haiku-5-5",
+      "task": "extract",
+      "calls": 35,
+      "failed": 0,
+      "tokens": 84492,
+      "cost_usd": 0.0157
+    },
+    {
+      "expert": "claude-sonnet-5-5",
+      "task": "escalate",
+      "calls": 11,
+      "failed": 0,
+      "tokens": 22758,
+      "cost_usd": 0.0605
+    },
+    {
+      "expert": "jev",
+      "task": "classify",
+      "calls": 37,
+      "failed": 0,
+      "tokens": 0,
+      "cost_usd": 0.0
+    }
+  ],
+  "tokens_today": 107250,
+  "forecast_check": null,
+  "policy_flags": {
+    "injection_attempts_quarantined": 2,
+    "held_imports_awaiting_a_person": 0
+  }
+}

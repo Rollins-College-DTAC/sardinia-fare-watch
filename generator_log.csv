@@ -1,0 +1,7 @@
+file_name,written_at,import_index,kind,format,n_records,lowest_fare_usd,anomaly,anomaly_kind,injection_quote_ids
+sardinia-fare-watch_20261201-2343.csv,2026-12-01T23:43:15,0,import,csv,7,1090.73,0,,
+sardinia-fare-watch_20261201-2344.json,2026-12-01T23:44:15,1,import,json,6,1136.47,0,,
+sardinia-fare-watch_20261201-2344_resend.json,2026-12-01T23:44:15,1,renamed_copy,json,6,1136.47,0,,
+sardinia-fare-watch_20261201-2345.csv,2026-12-01T23:45:15,2,import,csv,6,1134.75,0,,
+sardinia-fare-watch_20261201-2346.json,2026-12-01T23:46:15,3,import,json,8,1101.69,0,,Q-0003-05
+sardinia-fare-watch_20261201-2347.csv,2026-12-01T23:47:15,4,import,csv,10,1116.89,0,,

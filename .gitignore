@@ -1,0 +1,5 @@
+*-wal
+*-shm
+inbox/
+processed/
+quarantine/
